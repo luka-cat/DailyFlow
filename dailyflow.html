@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DailyFlow</title>
+<style>
+:root{--bg:#0d0d0d;--card:#18181b;--card-hover:#1f1f23;--text:#f1f5f9;--text-dim:#94a3b8;--accent:#6366f1;--accent2:#8b5cf6;--success:#22c55e;--warning:#f59e0b;--danger:#ef4444;--border:#27272a;}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding:20px;}
+.header{text-align:center;margin-bottom:30px;}
+.header h1{font-size:2.5rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.header .date{color:var(--text-dim);margin-top:5px;}
+.progress-bar{width:100%;max-width:800px;margin:0 auto 30px;background:var(--card);border-radius:12px;padding:15px;}
+.progress-bar .label{display:flex;justify-content:space-between;margin-bottom:8px;font-size:0.9rem;}
+.progress-bar .bar{height:10px;background:var(--border);border-radius:5px;overflow:hidden;}
+.progress-bar .fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:5px;transition:width 0.5s ease;width:0%;}
+.grid{display:grid;grid-template-columns:1fr;gap:20px;max-width:1400px;margin:0 auto;}
+.timer{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent);margin-top:10px;background:rgba(255,255,255,0.05);display:inline-block;padding:5px 20px;border-radius:12px;border:1px solid var(--border);}
+.section-card{background:var(--card);border-radius:16px;padding:20px;border:1px solid var(--border);transition:all 0.3s ease;position:relative;overflow:hidden;}
+.section-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+.section-card.completed{border-color:var(--success);box-shadow:0 0 20px rgba(34,197,94,0.15);}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;}
+.section-title{font-size:1.3rem;font-weight:700;display:flex;align-items:center;gap:10px;}
+.section-icon{font-size:1.5rem;}
+.check-main{width:28px;height:28px;border:2px solid var(--text-dim);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.3s;background:transparent;}
+.check-main:hover{border-color:var(--accent);}
+.check-main.checked{background:var(--success);border-color:var(--success);}
+.check-main.checked::after{content:"✓";color:white;font-weight:bold;font-size:16px;}
+.task-list{display:flex;flex-direction:column;gap:8px;}
+.task-item{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.03);transition:background 0.2s;}
+.task-item:hover{background:rgba(255,255,255,0.06);}
+.task-check{width:20px;height:20px;border:2px solid var(--text-dim);border-radius:6px;cursor:pointer;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;}
+.task-check:hover{border-color:var(--accent);}
+.task-check.checked{background:var(--success);border-color:var(--success);}
+.task-check.checked::after{content:"✓";color:white;font-size:12px;}
+.task-text{flex:1;font-size:0.95rem;line-height:1.4;}
+.task-text.done{text-decoration:line-through;color:var(--text-dim);}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:0.75rem;font-weight:600;margin-left:8px;}
+.badge-a1{background:#10b98122;color:#34d399;}
+.badge-a2{background:#3b82f622;color:#60a5fa;}
+.badge-b1{background:#f59e0b22;color:#fbbf24;}
+.badge-b2{background:#f9731622;color:#fb923c;}
+.badge-c1{background:#ef444422;color:#f87171;}
+.badge-c2{background:#a855f722;color:#c084fc;}
+.btn{padding:8px 16px;border-radius:10px;border:none;cursor:pointer;font-size:0.9rem;font-weight:600;transition:all 0.2s;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;}
+.btn-primary:hover{opacity:0.9;transform:scale(1.02);}
+.select-box{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:10px;font-size:0.9rem;cursor:pointer;outline:none;}
+.select-box:focus{border-color:var(--accent);}
+.workout-img{width:100%;border-radius:12px;margin:10px 0;max-height:250px;object-fit:cover;}
+.exercise-card{background:rgba(255,255,255,0.03);border-radius:12px;padding:15px;margin-top:10px;}
+.exercise-name{font-weight:600;margin-bottom:5px;}
+.exercise-info{color:var(--text-dim);font-size:0.85rem;}
+.counter{display:flex;align-items:center;gap:10px;margin-top:10px;}
+.counter-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;}
+.counter-btn:hover{border-color:var(--accent);}
+.counter-val{font-size:1.2rem;font-weight:700;min-width:30px;text-align:center;}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;}
+.stat-box{background:rgba(255,255,255,0.03);border-radius:10px;padding:10px;text-align:center;}
+.stat-num{font-size:1.5rem;font-weight:700;color:var(--accent);}
+.stat-label{font-size:0.75rem;color:var(--text-dim);margin-top:2px;}
+.quiz-box{background:rgba(255,255,255,0.03);border-radius:12px;padding:15px;margin-top:10px;}
+.quiz-question{font-size:1.1rem;margin-bottom:15px;}
+.quiz-options{display:flex;flex-direction:column;gap:8px;}
+.quiz-option{padding:10px 15px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer;text-align:left;transition:all 0.2s;}
+.quiz-option:hover{border-color:var(--accent);}
+.quiz-option.correct{background:rgba(34,197,94,0.2);border-color:var(--success);}
+.quiz-option.wrong{background:rgba(239,68,68,0.2);border-color:var(--danger);}
+.level-select{display:flex;gap:8px;margin-bottom:15px;flex-wrap:wrap;}
+.level-btn{padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer;font-size:0.85rem;font-weight:600;transition:all 0.2s;}
+.level-btn.active{background:var(--accent);border-color:var(--accent);}
+.level-btn:hover:not(.active){border-color:var(--accent2);}
+.confetti-container{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;overflow:hidden;}
+.confetti{position:absolute;width:10px;height:10px;animation:fall linear forwards;}
+@keyframes fall{to{transform:translateY(100vh) rotate(720deg);opacity:0;}}
+.celebration{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--card);padding:30px 50px;border-radius:20px;border:2px solid var(--success);text-align:center;z-index:10000;animation:popIn 0.5s ease;box-shadow:0 0 50px rgba(34,197,94,0.3);}
+@keyframes popIn{from{transform:translate(-50%,-50%) scale(0.5);opacity:0;}to{transform:translate(-50%,-50%) scale(1);opacity:1;}}
+.celebration h2{color:var(--success);font-size:2rem;margin-bottom:10px;}
+.celebration p{color:var(--text-dim);}
+.overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9998;}
+.hidden{display:none !important;}
+.workout-selector{display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap;}
+.textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:12px;border-radius:10px;resize:vertical;min-height:80px;font-size:0.95rem;outline:none;}
+.textarea:focus{border-color:var(--accent);}
+.site-tracker{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+.site-item{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.03);padding:10px;border-radius:10px;}
+.site-status{width:12px;height:12px;border-radius:50%;background:var(--text-dim);cursor:pointer;}
+.site-status.done{background:var(--success);}
+.site-status.progress{background:var(--warning);}
+.bug-list{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+.bug-item{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.03);padding:10px;border-radius:10px;}
+.bug-priority{padding:2px 8px;border-radius:6px;font-size:0.7rem;font-weight:700;}
+.bug-priority.high{background:var(--danger);color:white;}
+.bug-priority.medium{background:var(--warning);color:black;}
+.bug-priority.low{background:var(--success);color:white;}
+.meo-pipeline{display:flex;flex-direction:column;gap:10px;margin-top:10px;}
+.meo-step{background:rgba(255,255,255,0.03);border-radius:10px;padding:12px;border-left:3px solid var(--accent);}
+.meo-step-title{font-weight:600;font-size:0.9rem;margin-bottom:5px;}
+.meo-step-desc{font-size:0.85rem;color:var(--text-dim);}
+.dropship-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px;}
+.dropship-card{background:rgba(255,255,255,0.03);border-radius:10px;padding:12px;text-align:center;}
+.dropship-card .num{font-size:1.8rem;font-weight:700;color:var(--accent);}
+.dropship-card .lbl{font-size:0.8rem;color:var(--text-dim);}
+@media(max-width:600px){.grid{grid-template-columns:1fr;}.header h1{font-size:1.8rem;}}
+</style>
+</head>
+<body>
+<div class="confetti-container" id="confetti"></div>
+
+<div class="header">
+<h1>🚀 DailyFlow</h1>
+<div class="date" id="currentDate"></div>
+<div class="timer" id="dailyTimer">00:00:00</div>
+</div>
+
+<div class="progress-bar">
+<div class="label"><span>📊 Прогресс дня</span><span id="progressText">0%</span></div>
+<div class="bar"><div class="fill" id="progressFill"></div></div>
+</div>
+
+<div class="grid">
+<!-- 1. НЕМЕЦКИЙ -->
+<div class="section-card" id="sec-german">
+<div class="section-header">
+<div class="section-title"><span class="section-icon">🇩🇪</span> Немецкий</div>
+<div class="check-main" onclick="toggleSection(this,'sec-german')"></div>
+</div>
+<div class="task-list">
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">Выучить 10 новых слов</div></div>
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">1 фраза</div></div>
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">Сказать вслух 20 предложений</div></div>
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">Послушать 1 подкаст</div></div>
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">Написать 5-10 предложений</div></div>
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">Изучить 1 тему по грамматике</div></div>
+</div>
+<div style="margin-top:15px;">
+<div style="font-weight:600;margin-bottom:10px;">📝 Тест по немецкому</div>
+<div class="level-select">
+<button class="level-btn active" onclick="setLevel(this,'A1')">A1</button>
+<button class="level-btn" onclick="setLevel(this,'A2')">A2</button>
+<button class="level-btn" onclick="setLevel(this,'B1')">B1</button>
+<button class="level-btn" onclick="setLevel(this,'B2')">B2</button>
+<button class="level-btn" onclick="setLevel(this,'C1')">C1</button>
+<button class="level-btn" onclick="setLevel(this,'C2')">C2</button>
+</div>
+<button class="btn btn-primary" onclick="startQuiz()" style="width:100%;">▶ Начать тест</button>
+<div id="quizArea" style="margin-top:15px;"></div>
+</div>
+</div>
+
+<!-- 2. ДИПЛОМКА -->
+<div class="section-card" id="sec-diploma">
+<div class="section-header">
+<div class="section-title"><span class="section-icon">🎓</span> Дипломка</div>
+<div class="check-main" onclick="toggleSection(this,'sec-diploma')"></div>
+</div>
+<div class="task-list">
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">Сделать минимум 2 секции для адаптива</div></div>
+</div>
+<div style="margin-top:15px;">
+<div style="font-weight:600;margin-bottom:10px;font-size:0.9rem;">📋 Секции сайта</div>
+<div class="site-tracker" id="diplomaTracker">
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Главная (Hero)</span></div>
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>О нас / О проекте</span></div>
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Услуги / Функции</span></div>
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Портфолио / Примеры</span></div>
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Отзывы</span></div>
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Контакты / Footer</span></div>
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Адаптив (mobile)</span></div>
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Адаптив (tablet)</span></div>
+</div>
+</div>
+</div>
+
+<!-- 3. ТРЕНИРОВКА -->
+<div class="section-card" id="sec-workout">
+<div class="section-header">
+<div class="section-title"><span class="section-icon">💪</span> Тренировка</div>
+<div class="check-main" onclick="toggleSection(this,'sec-workout')"></div>
+</div>
+<div class="workout-selector">
+<select class="select-box" id="bodyPart" onchange="changeWorkout()">
+<option value="chest">Грудь</option>
+<option value="legs">Ноги</option>
+<option value="shoulders">Плечи</option>
+<option value="back">Спина</option>
+<option value="abs">Пресс</option>
+<option value="arms">Руки</option>
+</select>
+<select class="select-box" id="difficulty" onchange="changeWorkout()">
+<option value="easy">Лёгкая</option>
+<option value="normal" selected>Нормальная</option>
+<option value="hard">Сложная</option>
+</select>
+</div>
+<div id="workoutContent"></div>
+<div class="task-list" style="margin-top:15px;">
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">Тренировка выполнена</div></div>
+</div>
+</div>
+
+<!-- 4. ПРОДАЖА САЙТОВ -->
+<div class="section-card" id="sec-sites">
+<div class="section-header">
+<div class="section-title"><span class="section-icon">🌐</span> Продажа сайтов</div>
+<div class="check-main" onclick="toggleSection(this,'sec-sites')"></div>
+</div>
+<div class="task-list">
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">1 день = 1 сайт</div></div>
+</div>
+<div style="margin-top:15px;">
+<div style="font-weight:600;margin-bottom:10px;font-size:0.9rem;">📦 Трекер сайтов</div>
+<div class="site-tracker" id="siteTracker">
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Сайт #1 — Идея</span></div>
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Сайт #2 — Идея</span></div>
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Сайт #3 — Идея</span></div>
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Сайт #4 — Идея</span></div>
+<div class="site-item"><div class="site-status" onclick="toggleSiteStatus(this)"></div><span>Сайт #5 — Идея</span></div>
+</div>
+<div class="counter" style="margin-top:10px;">
+<button class="counter-btn" onclick="changeCounter('sitesDone',-1)">−</button>
+<span class="counter-val" id="sitesDone">0</span>
+<button class="counter-btn" onclick="changeCounter('sitesDone',1)">+</button>
+<span style="color:var(--text-dim);font-size:0.9rem;">сайтов сделано сегодня</span>
+</div>
+</div>
+</div>
+
+<!-- 5. FIND&GO -->
+<div class="section-card" id="sec-findgo">
+<div class="section-header">
+<div class="section-title"><span class="section-icon">🔍</span> Find&Go</div>
+<div class="check-main" onclick="toggleSection(this,'sec-findgo')"></div>
+</div>
+<div class="task-list">
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">Улучшения и исправление багов</div></div>
+</div>
+<div style="margin-top:15px;">
+<div style="font-weight:600;margin-bottom:10px;font-size:0.9rem;">🐛 Баг-трекер</div>
+<div class="bug-list" id="bugList">
+<div class="bug-item"><span class="bug-priority high">HIGH</span><span style="flex:1;">Критический баг #1</span><div class="task-check" onclick="toggleTask(this)" style="margin-top:0;"></div></div>
+<div class="bug-item"><span class="bug-priority medium">MED</span><span style="flex:1;">Баг средний #1</span><div class="task-check" onclick="toggleTask(this)" style="margin-top:0;"></div></div>
+<div class="bug-item"><span class="bug-priority low">LOW</span><span style="flex:1;">Мелкий баг #1</span><div class="task-check" onclick="toggleTask(this)" style="margin-top:0;"></div></div>
+</div>
+<div class="counter" style="margin-top:10px;">
+<button class="counter-btn" onclick="changeCounter('bugsFixed',-1)">−</button>
+<span class="counter-val" id="bugsFixed">0</span>
+<button class="counter-btn" onclick="changeCounter('bugsFixed',1)">+</button>
+<span style="color:var(--text-dim);font-size:0.9rem;">багов исправлено</span>
+</div>
+</div>
+</div>
+
+<!-- 6. MEO -->
+<div class="section-card" id="sec-meo">
+<div class="section-header">
+<div class="section-title"><span class="section-icon">📈</span> MEO</div>
+<div class="check-main" onclick="toggleSection(this,'sec-meo')"></div>
+</div>
+<div class="meo-pipeline">
+<div class="meo-step"><div class="meo-step-title">1. ПОИСК <span class="badge badge-a1">10-20 бизнесов</span></div><div class="meo-step-desc">Google Maps / Instagram — кафе, салоны, барбершопы</div></div>
+<div class="meo-step"><div class="meo-step-title">2. ОТБОР <span class="badge badge-a2">10 лучших</span></div><div class="meo-step-desc">Проверить профиль, сайт, Instagram</div></div>
+<div class="meo-step"><div class="meo-step-title">3. НАПИСАНИЕ <span class="badge badge-b1">10-20 сообщений</span></div><div class="meo-step-desc">Цель: начать диалог, не продавать сразу</div></div>
+<div class="meo-step"><div class="meo-step-title">4. СМЫСЛ СООБЩЕНИЯ</div><div class="meo-step-desc">Приветствие → наблюдение → бесплатный аудит</div></div>
+<div class="meo-step"><div class="meo-step-title">5. ОТВЕТЫ <span class="badge badge-b2">1-3 ответа</span></div><div class="meo-step-desc">Выяснить проблему: клиенты / сайт / трафик</div></div>
+<div class="meo-step"><div class="meo-step-title">6. ПРЕДЛОЖЕНИЕ <span class="badge badge-c1">20-150$</span></div><div class="meo-step-desc">Google Maps / сайт / SEO / реклама</div></div>
+<div class="meo-step"><div class="meo-step-title">7. УЧЁТ</div><div class="meo-step-desc">Сколько написал / ответов / диалогов / что сработало</div></div>
+</div>
+<div class="stats-grid" style="margin-top:15px;">
+<div class="stat-box"><div class="stat-num" id="meoContacts">0</div><div class="stat-label">контактов</div></div>
+<div class="stat-box"><div class="stat-num" id="meoReplies">0</div><div class="stat-label">ответов</div></div>
+<div class="stat-box"><div class="stat-num" id="meoClients">0</div><div class="stat-label">потенц. клиентов</div></div>
+</div>
+<div class="counter" style="margin-top:10px;">
+<button class="counter-btn" onclick="changeCounter('meoContacts',-1)">−</button>
+<span class="counter-val" id="meoContactsDisplay">0</span>
+<button class="counter-btn" onclick="changeCounter('meoContacts',1)">+</button>
+<span style="color:var(--text-dim);font-size:0.9rem;">контактов сегодня</span>
+</div>
+<div class="task-list" style="margin-top:10px;">
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">MEO работа выполнена</div></div>
+</div>
+</div>
+
+<!-- 7. ДРОПШИПИНГ -->
+<div class="section-card" id="sec-dropship">
+<div class="section-header">
+<div class="section-title"><span class="section-icon">📦</span> Дропшипинг</div>
+<div class="check-main" onclick="toggleSection(this,'sec-dropship')"></div>
+</div>
+<div class="meo-pipeline">
+<div class="meo-step"><div class="meo-step-title">1. ВЫБОР НИШИ</div><div class="meo-step-desc">Эмоциональный товар, цена 5-20$</div></div>
+<div class="meo-step"><div class="meo-step-title">2. ПОСТАВЩИК</div><div class="meo-step-desc">AliExpress / CJ / 1688 — проверить доставку</div></div>
+<div class="meo-step"><div class="meo-step-title">3. МАГАЗИН</div><div class="meo-step-desc">Shopify / лендинг, 1-3 товара</div></div>
+<div class="meo-step"><div class="meo-step-title">4. УПАКОВКА ПРОДАЖИ</div><div class="meo-step-desc">Заголовок, описание, отзывы, доказательства</div></div>
+<div class="meo-step"><div class="meo-step-title">5. РЕКЛАМА <span class="badge badge-a1">10-20 видео</span></div><div class="meo-step-desc">TikTok / Reels / Shorts — тесты</div></div>
+<div class="meo-step"><div class="meo-step-title">6. ТЕСТ</div><div class="meo-step-desc">Отключать плохие креативы, оставлять рабочие</div></div>
+<div class="meo-step"><div class="meo-step-title">7. МАСШТАБ</div><div class="meo-step-desc">Увеличить бюджет, повторить успешную связку</div></div>
+</div>
+<div class="dropship-grid" style="margin-top:15px;">
+<div class="dropship-card"><div class="num" id="dsTests" contenteditable="true" onblur="saveData()">0</div><div class="lbl">тестов запущено</div></div>
+<div class="dropship-card"><div class="num" id="dsSales" contenteditable="true" onblur="saveData()">0</div><div class="lbl">продаж</div></div>
+<div class="dropship-card"><div class="num" id="dsRevenue" contenteditable="true" onblur="saveData()">0$</div><div class="lbl">выручка</div></div>
+<div class="dropship-card"><div class="num" id="dsProfit" contenteditable="true" onblur="saveData()">0$</div><div class="lbl">прибыль</div></div>
+</div>
+<div class="task-list" style="margin-top:10px;">
+<div class="task-item"><div class="task-check" onclick="toggleTask(this)"></div><div class="task-text">Дропшипинг работа выполнена</div></div>
+</div>
+</div>
+
+<!-- 8. ИТОГ ДНЯ -->
+<div class="section-card" id="sec-summary">
+<div class="section-header">
+<div class="section-title"><span class="section-icon">📝</span> Итог дня</div>
+<div class="check-main" onclick="toggleSection(this,'sec-summary')"></div>
+</div>
+<textarea class="textarea" id="daySummary" oninput="saveData()" placeholder="Напиши итоги дня здесь... Что получилось? Что не получилось? Что улучшить завтра?"></textarea>
+<div class="stats-grid" style="margin-top:15px;">
+<div class="stat-box"><div class="stat-num" id="totalTasks">0</div><div class="stat-label">задач выполнено</div></div>
+<div class="stat-box"><div class="stat-num" id="totalSections">0</div><div class="stat-label">секций закрыто</div></div>
+<div class="stat-box"><div class="stat-num" id="streakDays">1</div><div class="stat-label">дней подряд</div></div>
+</div>
+</div>
+</div>
+
+<script>
+const options={weekday:'long',year:'numeric',month:'long',day:'numeric'};
+document.getElementById('currentDate').textContent=new Date().toLocaleDateString('ru-RU',options);
+
+function saveData() {
+  const tasks = Array.from(document.querySelectorAll('.task-check')).map(el => el.classList.contains('checked'));
+  localStorage.setItem('df_tasks', JSON.stringify(tasks));
+
+  const sections = Array.from(document.querySelectorAll('.check-main')).map(el => el.classList.contains('checked'));
+  localStorage.setItem('df_sections', JSON.stringify(sections));
+
+  const sites = Array.from(document.querySelectorAll('.site-status')).map(el => {
+    if (el.classList.contains('done')) return 'done';
+    if (el.classList.contains('progress')) return 'progress';
+    return '';
+  });
+  localStorage.setItem('df_sites', JSON.stringify(sites));
+
+  const counters = {};
+  ['sitesDone', 'bugsFixed', 'meoContacts', 'dsTests', 'dsSales', 'dsRevenue', 'dsProfit'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) counters[id] = el.textContent;
+  });
+  localStorage.setItem('df_counters', JSON.stringify(counters));
+
+  const textarea = document.getElementById('daySummary');
+  if (textarea) localStorage.setItem('df_textarea', textarea.value);
+  
+  const streakEl = document.getElementById('streakDays');
+  if (streakEl) localStorage.setItem('df_streak', streakEl.textContent);
+}
+
+function loadData() {
+  try {
+    const tasks = JSON.parse(localStorage.getItem('df_tasks') || '[]');
+    document.querySelectorAll('.task-check').forEach((el, i) => {
+      if (tasks[i]) {
+        el.classList.add('checked');
+        if (el.nextElementSibling) el.nextElementSibling.classList.add('done');
+      }
+    });
+
+    const sections = JSON.parse(localStorage.getItem('df_sections') || '[]');
+    document.querySelectorAll('.check-main').forEach((el, i) => {
+      if (sections[i]) {
+        el.classList.add('checked');
+        const card = el.closest('.section-card');
+        if (card) card.classList.add('completed');
+      }
+    });
+
+    const sites = JSON.parse(localStorage.getItem('df_sites') || '[]');
+    document.querySelectorAll('.site-status').forEach((el, i) => {
+      if (sites[i] === 'done') el.classList.add('done');
+      else if (sites[i] === 'progress') el.classList.add('progress');
+    });
+
+    const counters = JSON.parse(localStorage.getItem('df_counters') || '{}');
+    for (const [id, val] of Object.entries(counters)) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+    
+    if (counters['meoContacts']) {
+      const meoDisp = document.getElementById('meoContactsDisplay');
+      if (meoDisp) meoDisp.textContent = counters['meoContacts'];
+    }
+
+    const textarea = document.getElementById('daySummary');
+    if (textarea) textarea.value = localStorage.getItem('df_textarea') || '';
+
+    const streak = localStorage.getItem('df_streak') || '1';
+    const streakEl = document.getElementById('streakDays');
+    if (streakEl) streakEl.textContent = streak;
+  } catch(e) {
+    console.error("Error loading data", e);
+  }
+}
+
+function updateClockAndReset() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const ss = String(now.getSeconds()).padStart(2, '0');
+  const timerEl = document.getElementById('dailyTimer');
+  if (timerEl) timerEl.textContent = `${hh}:${mm}:${ss}`;
+  
+  const todayStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const lastDateStr = localStorage.getItem('df_lastDate');
+  
+  if (!lastDateStr) {
+    localStorage.setItem('df_lastDate', todayStr);
+    localStorage.setItem('df_streak', '1');
+  } else if (lastDateStr !== todayStr) {
+    let streak = parseInt(localStorage.getItem('df_streak') || '0');
+    const lastDParts = lastDateStr.split('-');
+    const lastDate = new Date(lastDParts[0], lastDParts[1]-1, lastDParts[2]);
+    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffTime = todayDate.getTime() - lastDate.getTime();
+    const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 1) { streak += 1; } else { streak = 1; }
+    
+    const keysToKeep = ['df_lastDate', 'df_streak'];
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('df_') && !keysToKeep.includes(key)) {
+        localStorage.removeItem(key);
+      }
+    }
+    localStorage.setItem('df_lastDate', todayStr);
+    localStorage.setItem('df_streak', streak.toString());
+    location.reload();
+  }
+}
+
+setInterval(updateClockAndReset, 1000);
+updateClockAndReset();
+
+function updateProgress(){
+const allChecks=document.querySelectorAll('.task-check');
+const checked=document.querySelectorAll('.task-check.checked');
+const allMain=document.querySelectorAll('.check-main');
+const checkedMain=document.querySelectorAll('.check-main.checked');
+const total=allChecks.length+allMain.length;
+const done=checked.length+checkedMain.length;
+const pct=total>0?Math.round((done/total)*100):0;
+document.getElementById('progressFill').style.width=pct+'%';
+document.getElementById('progressText').textContent=pct+'%';
+document.getElementById('totalTasks').textContent=checked.length;
+document.getElementById('totalSections').textContent=checkedMain.length;
+}
+
+function toggleTask(el){
+el.classList.toggle('checked');
+const text=el.nextElementSibling;
+if(text)text.classList.toggle('done');
+updateProgress();
+saveData();
+}
+
+function toggleSection(el,sectionId){
+el.classList.toggle('checked');
+const card=document.getElementById(sectionId);
+card.classList.toggle('completed');
+if(el.classList.contains('checked')){
+launchConfetti();
+showCelebration(sectionId);
+}
+updateProgress();
+saveData();
+}
+
+function toggleSiteStatus(el){
+if(el.classList.contains('done')){el.classList.remove('done');el.classList.add('progress');}
+else if(el.classList.contains('progress')){el.classList.remove('progress');}
+else{el.classList.add('done');}
+saveData();
+}
+
+function changeCounter(id,delta){
+const el=document.getElementById(id);
+let val=parseInt(el.textContent)||0;
+val=Math.max(0,val+delta);
+el.textContent=val;
+if(id==='meoContacts')document.getElementById('meoContactsDisplay').textContent=val;
+saveData();
+}
+
+function launchConfetti(){
+const container=document.getElementById('confetti');
+const colors=['#6366f1','#8b5cf6','#22c55e','#f59e0b','#ef4444','#3b82f6','#ec4899'];
+for(let i=0;i<60;i++){
+const conf=document.createElement('div');
+conf.className='confetti';
+conf.style.left=Math.random()*100+'vw';
+conf.style.top='-10px';
+conf.style.background=colors[Math.floor(Math.random()*colors.length)];
+conf.style.width=Math.random()*8+4+'px';
+conf.style.height=Math.random()*8+4+'px';
+conf.style.borderRadius=Math.random()>0.5?'50%':'0';
+conf.style.animationDuration=Math.random()*2+2+'s';
+conf.style.animationDelay=Math.random()*0.5+'s';
+container.appendChild(conf);
+setTimeout(()=>conf.remove(),4500);
+}
+}
+
+function showCelebration(sectionId){
+const names={'sec-german':'Немецкий закрыт! 🇩🇪','sec-diploma':'Дипломка сдвинулась! 🎓','sec-workout':'Тренировка сделана! 💪','sec-sites':'Сайт продан/сделан! 🌐','sec-findgo':'Find&Go улучшен! 🔍','sec-meo':'MEO работа выполнена! 📈','sec-dropship':'Дропшипинг в работе! 📦','sec-summary':'День подведён! 📝'};
+const overlay=document.createElement('div');
+overlay.className='overlay';
+const popup=document.createElement('div');
+popup.className='celebration';
+popup.innerHTML='<h2>🎉 '+names[sectionId]+'</h2><p>Так держать! Каждый день — шаг к цели.</p>';
+document.body.appendChild(overlay);
+document.body.appendChild(popup);
+setTimeout(()=>{overlay.remove();popup.remove();},2500);
+}
+
+const quizData={
+A1:[
+{q:'Как будет "яблоко"?',options:['Apfel','Birne','Banane','Traube'],a:0},
+{q:'Как будет "собака"?',options:['Hund','Katze','Maus','Vogel'],a:0},
+{q:'Как перевести "Спасибо"?',options:['Danke','Bitte','Hallo','Tschüss'],a:0},
+{q:'Как сказать "Меня зовут..."?',options:['Ich heiße...','Ich bin aus...','Ich habe...','Ich mache...'],a:0},
+{q:'Какой артикль у слова "Mädchen" (девочка)?',options:['das','die','der','den'],a:0},
+{q:'Как будет "книга"?',options:['Buch','Brot','Berg','Bild'],a:0},
+{q:'Как будет "солнце"?',options:['Sonne','Mond','Stern','Wolke'],a:0},
+{q:'Как перевести "Сегодня"?',options:['Heute','Morgen','Gestern','Jetzt'],a:0},
+{q:'Как будет "учитель"?',options:['Lehrer','Schüler','Arzt','Bauer'],a:0},
+{q:'Как сказать "Я не понимаю"?',options:['Ich verstehe nicht','Ich weiß nicht','Ich spreche nicht','Ich frage nicht'],a:0}
+],
+A2:[
+{q:'Как сказать "Я иду в кино"?',options:['Ich gehe ins Kino','Ich gehe im Kino','Ich gehe nach Kino','Ich gehe zu Kino'],a:0},
+{q:'Как спросить "Который час?"',options:['Wie spät ist es?','Wie viel kostet es?','Wie geht es dir?','Wie heißt du?'],a:0},
+{q:'Что значит "Entschuldigung"?',options:['Извините','Пожалуйста','Спасибо','До свидания'],a:0},
+{q:'Какая форма Perfekt у глагола "machen"?',options:['gemacht','gemachen','machte','machst'],a:0},
+{q:'Как перевести "завтрак"?',options:['Frühstück','Mittagessen','Abendessen','Snack'],a:0},
+{q:'Как будет "погода"?',options:['Wetter','Woche','Welt','Weg'],a:0},
+{q:'Как сказать "У меня есть брат"?',options:['Ich habe einen Bruder','Ich habe ein Bruder','Ich bin ein Bruder','Ich habe der Bruder'],a:0},
+{q:'Что значит "Bahnhof"?',options:['Вокзал','Аэропорт','Магазин','Почта'],a:0},
+{q:'Вставьте слово: "Ich fahre ___ Auto."',options:['mit dem','mit der','zu dem','auf dem'],a:0},
+{q:'Как сказать "Мне холодно"?',options:['Mir ist kalt','Ich bin kalt','Ich habe kalt','Mich ist kalt'],a:0}
+],
+B1:[
+{q:'Как сказать "я бы хотел заказать"?',options:['Ich möchte bestellen','Ich will kaufen','Ich kann nehmen','Ich soll gehen'],a:0},
+{q:'Какой союз требует обратного порядка слов?',options:['weil','und','oder','aber'],a:0},
+{q:'Как сказать "мне это нравится"?',options:['Das gefällt mir','Das ist mir','Das habe ich','Das sehe ich'],a:0},
+{q:'Переведите "возможность":',options:['Möglichkeit','Wahrheit','Freiheit','Gesundheit'],a:0},
+{q:'Что значит "Erfahrung"?',options:['Опыт','Опасность','Поездка','Рассказ'],a:0},
+{q:'Как сказать "Я рад тебя видеть"?',options:['Ich freue mich, dich zu sehen','Ich freue dich zu sehen','Ich bin froh sehen dich','Ich sehe dich gerne'],a:0},
+{q:'Вставьте: "Ich helfe ___."',options:['dir','dich','du','dein'],a:0},
+{q:'Что означает "sich bewerben um"?',options:['подавать заявление на (работу)','рекламировать что-то','спорить о чем-то','заботиться о'],a:0},
+{q:'Какая форма Präteritum у "denken"?',options:['dachte','denkte','gedacht','dächte'],a:0},
+{q:'Как перевести "окружающая среда"?',options:['Umwelt','Welt','Umgebung','Natur'],a:0}
+],
+B2:[
+{q:'Как перевести "несмотря на"?',options:['trotz','wegen','während','durch'],a:0},
+{q:'Как сказать "я сомневаюсь"?',options:['Ich bezweifle','Ich glaube','Ich weiß','Ich hoffe'],a:0},
+{q:'Как будет "предполагать"?',options:['annehmen','abnehmen','mitnehmen','teilnehmen'],a:0},
+{q:'Какой предлог используется с "sich erinnern"?',options:['an (+Akk)','auf (+Akk)','über (+Akk)','mit (+Dat)'],a:0},
+{q:'Что значит "übertreiben"?',options:['Преувеличивать','Преодолевать','Передавать','Убеждать'],a:0},
+{q:'Вставьте правильное слово: "Je mehr ich lerne, ___ besser verstehe ich."',options:['desto','als','wie','dann'],a:0},
+{q:'Как перевести "последствие"?',options:['Folge','Ursache','Zweck','Bedingung'],a:0},
+{q:'Что означает "enttäuscht"?',options:['Разочарованный','Восхищенный','Удивленный','Испуганный'],a:0},
+{q:'Выберите синоним к слову "wichtig":',options:['bedeutend','gewöhnlich','selten','einfach'],a:0},
+{q:'Как сказать "речь идет о..."?',options:['Es geht um...','Es handelt sich für...','Es steht über...','Es spricht um...'],a:0}
+],
+C1:[
+{q:'Как перевести "предвзятость"?',options:['Voreingenommenheit','Vorfreude','Vorsicht','Vorschrift'],a:0},
+{q:'Как сказать "это не имеет значения"?',options:['Das ist nebensächlich','Das ist wichtig','Das ist richtig','Das ist falsch'],a:0},
+{q:'Что значит "nachvollziehen"?',options:['Понять, постигнуть','Догонять','Завершать','Откладывать'],a:0},
+{q:'Как перевести "многозначный"?',options:['mehrdeutig','eindeutig','bedeutungslos','vielseitig'],a:0},
+{q:'Что означает "aufschieben"?',options:['Откладывать (по времени)','Отодвигать (в сторону)','Поднимать','Отменять'],a:0},
+{q:'Как перевести "обстоятельство"?',options:['Umstand','Zustand','Abstand','Widerstand'],a:0},
+{q:'Что означает фразеологизм "ins Wasser fallen"?',options:['Сорваться (о планах)','Искупаться','Потерпеть неудачу в бизнесе','Идти ко дну'],a:0},
+{q:'Как будет "убедительный"?',options:['überzeugend','überwältigend','überragend','überlebend'],a:0},
+{q:'Что означает "widersprüchlich"?',options:['Противоречивый','Соответствующий','Спорный','Упрямый'],a:0},
+{q:'Выберите правильное управление: "sich befassen ___"',options:['mit (+Dat)','für (+Akk)','an (+Dat)','auf (+Akk)'],a:0}
+],
+C2:[
+{q:'Как перевести "синтезировать"?',options:['synthetisieren','analysieren','kategorisieren','priorisieren'],a:0},
+{q:'Как сказать "это противоречит логике"?',options:['Das widerspricht der Logik','Das folgt der Logik','Das bestätigt die Logik','Das ignoriert die Logik'],a:0},
+{q:'Что означает "Bagatelle"?',options:['Пустяк, мелочь','Сложная проблема','Длительный процесс','Судебный иск'],a:0},
+{q:'Как перевести "непогрешимый"?',options:['unfehlbar','unantastbar','unersetzlich','unermesslich'],a:0},
+{q:'Что означает "schikanieren"?',options:['Придираться, издеваться','Хвастаться','Шутить','Защищать'],a:0},
+{q:'Как перевести "двусмысленность"?',options:['Ambiguität','Kongruenz','Diskrepanz','Redundanz'],a:0},
+{q:'Что значит "sich entziehen"?',options:['Уклоняться, избегать','Приближаться','Обнаруживать','Лишать'],a:0},
+{q:'Какое слово лучше подходит: "eine ___ Behauptung" (голословное утверждение)?',options:['unbelegte','unbestrittene','unabdingbare','unauffällige'],a:0},
+{q:'Что значит "beschwichtigen"?',options:['Успокаивать, умиротворять','Обвинять','Подстрекать','Угрожать'],a:0},
+{q:'Как перевести "взаимозависимость"?',options:['Interdependenz','Koinzidenz','Korrelation','Prävalenz'],a:0}
+]
+};
+
+let currentLevel='A1';
+let currentQuiz=[];
+let currentQIndex=0;
+let quizScore=0;
+
+function setLevel(btn,level){
+document.querySelectorAll('.level-btn').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+currentLevel=level;
+}
+
+function startQuiz(){
+const area=document.getElementById('quizArea');
+currentQuiz=[...quizData[currentLevel]].sort(()=>Math.random()-0.5).slice(0,5);
+currentQIndex=0;
+quizScore=0;
+showQuestion(area);
+}
+
+function showQuestion(area){
+if(currentQIndex>=currentQuiz.length){
+area.innerHTML='<div class="quiz-box"><div style="text-align:center;font-size:1.2rem;">✅ Результат: '+quizScore+'/'+currentQuiz.length+'</div><button class="btn btn-primary" onclick="startQuiz()" style="margin-top:10px;width:100%;">🔄 Ещё раз</button></div>';
+return;
+}
+const q=currentQuiz[currentQIndex];
+let html='<div class="quiz-box"><div class="quiz-question">'+(currentQIndex+1)+'. '+q.q+'</div><div class="quiz-options">';
+q.options.forEach((opt,i)=>{
+html+='<button class="quiz-option" onclick="answerQuiz(this,'+i+','+q.a+'">'+opt+'</button>';
+});
+html+='</div></div>';
+area.innerHTML=html;
+}
+
+function answerQuiz(btn,selected,correct){
+const options=btn.parentElement.querySelectorAll('.quiz-option');
+options.forEach((opt,i)=>{opt.disabled=true;if(i===correct)opt.classList.add('correct');});
+if(selected===correct){quizScore++;}else{btn.classList.add('wrong');}
+setTimeout(()=>{currentQIndex++;showQuestion(document.getElementById('quizArea'));},1200);
+}
+
+const workoutData={
+chest:{
+easy:[
+{name:'Жим гантелей лёжа',sets:'3×6-8',rest:'120 сек',img:'https://kimi-web-img.moonshot.cn/img/cdn.muscleandstrength.com/b32a0007e266f05dac7cf76934a7aa506d67c94a.jpg'},
+{name:'Отжимания',sets:'2×максимум',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/liftmanual.com/8ed14367ced1ad59ad6c06978d5a15af06decc54.jpg'}
+],
+normal:[
+{name:'Жим гантелей лёжа на полу',sets:'4×8-12',rest:'90-120 сек',img:'https://kimi-web-img.moonshot.cn/img/cdn.muscleandstrength.com/b32a0007e266f05dac7cf76934a7aa506d67c94a.jpg'},
+{name:'Жим штанги лёжа на полу',sets:'4×8-12',rest:'90-120 сек',img:'https://kimi-web-img.moonshot.cn/img/cdn.prod.website-files.com/d928820596f86202789a6d69df11aa9c55969778.png'},
+{name:'Разводка гантелей лёжа',sets:'3×12-15',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/liftmanual.com/1e845594b18486bfc1766232004b1273de3d0abe.jpg'},
+{name:'Отжимания широким хватом',sets:'3×максимум',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/liftmanual.com/8ed14367ced1ad59ad6c06978d5a15af06decc54.jpg'}
+],
+hard:[
+{name:'Жим гантелей лёжа на полу',sets:'5×8-12',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/cdn.muscleandstrength.com/b32a0007e266f05dac7cf76934a7aa506d67c94a.jpg'},
+{name:'Жим штанги лёжа на полу',sets:'5×8-12',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/cdn.prod.website-files.com/d928820596f86202789a6d69df11aa9c55969778.png'},
+{name:'Разводка гантелей лёжа',sets:'4×12-15',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/liftmanual.com/1e845594b18486bfc1766232004b1273de3d0abe.jpg'},
+{name:'Отжимания широким хватом',sets:'4×максимум',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/liftmanual.com/8ed14367ced1ad59ad6c06978d5a15af06decc54.jpg'},
+{name:'Пуловер с гантелью',sets:'3×12',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/liftmanual.com/1e845594b18486bfc1766232004b1273de3d0abe.jpg'}
+]
+},
+legs:{
+easy:[
+{name:'Велотренажёр',sets:'Уровень 3-4, 20 мин',rest:'-',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9fee9fa2cbf279aafd1aeb0b5dc39831e3dda952.jpg'},
+{name:'Приседания с весом тела',sets:'3×10',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9fee9fa2cbf279aafd1aeb0b5dc39831e3dda952.jpg'}
+],
+normal:[
+{name:'Велотренажёр',sets:'Уровень 5-6, 25 мин',rest:'-',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9fee9fa2cbf279aafd1aeb0b5dc39831e3dda952.jpg'},
+{name:'Болгарские сплит-приседания',sets:'3×10 каждая нога',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9fee9fa2cbf279aafd1aeb0b5dc39831e3dda952.jpg'},
+{name:'Румынская тяга с гантелями',sets:'3×12',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9fee9fa2cbf279aafd1aeb0b5dc39831e3dda952.jpg'},
+{name:'Подъёмы на носки',sets:'3×15',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9fee9fa2cbf279aafd1aeb0b5dc39831e3dda952.jpg'}
+],
+hard:[
+{name:'Велотренажёр',sets:'Уровень 7-8, 30 мин',rest:'-',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9fee9fa2cbf279aafd1aeb0b5dc39831e3dda952.jpg'},
+{name:'Болгарские сплит-приседания',sets:'4×12 каждая нога',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9fee9fa2cbf279aafd1aeb0b5dc39831e3dda952.jpg'},
+{name:'Румынская тяга с гантелями',sets:'4×12',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9fee9fa2cbf279aafd1aeb0b5dc39831e3dda952.jpg'},
+{name:'Выпады с гантелями',sets:'3×12 каждая нога',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9fee9fa2cbf279aafd1aeb0b5dc39831e3dda952.jpg'},
+{name:'Подъёмы на носки',sets:'4×20',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9fee9fa2cbf279aafd1aeb0b5dc39831e3dda952.jpg'}
+]
+},
+shoulders:{
+easy:[
+{name:'Махи гантелями в стороны',sets:'3×8',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Жим гантелей сидя',sets:'3×8',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9e86ad99b5dabf13ef1c27c25eb60633e3967f6e.jpg'}
+],
+normal:[
+{name:'Махи гантелями в стороны',sets:'4×10-12',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Жим гантелей сидя',sets:'4×8-10',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9e86ad99b5dabf13ef1c27c25eb60633e3967f6e.jpg'},
+{name:'Тяга к подбородку',sets:'3×10',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/aec15bbd8f0f09df9818ad0bb63bff255ba95042.jpg'},
+{name:'Обратные разведения',sets:'3×12',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'}
+],
+hard:[
+{name:'Махи гантелями в стороны',sets:'5×12',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Жим гантелей сидя',sets:'5×8-10',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9e86ad99b5dabf13ef1c27c25eb60633e3967f6e.jpg'},
+{name:'Тяга к подбородку',sets:'4×10',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/aec15bbd8f0f09df9818ad0bb63bff255ba95042.jpg'},
+{name:'Обратные разведения',sets:'4×15',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Арнольд-жим',sets:'3×10',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9e86ad99b5dabf13ef1c27c25eb60633e3967f6e.jpg'}
+]
+},
+back:{
+easy:[
+{name:'Тяга гантелей в наклоне',sets:'3×8',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/cdn.centr.com/c455f2d24f475c9003029e7ba574277708c14583.jpg'},
+{name:'Супермен',sets:'3×12',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/48cc6ef5e8814ffc19478ba63527e4bc72715dc0.jpg'}
+],
+normal:[
+{name:'Тяга гантелей в наклоне',sets:'4×10',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/cdn.centr.com/c455f2d24f475c9003029e7ba574277708c14583.jpg'},
+{name:'Румынская тяга',sets:'4×10',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/48cc6ef5e8814ffc19478ba63527e4bc72715dc0.jpg'},
+{name:'Пуловер с гантелью',sets:'3×12',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/48cc6ef5e8814ffc19478ba63527e4bc72715dc0.jpg'},
+{name:'Подтягивания / тяга верхняя',sets:'3×максимум',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/48cc6ef5e8814ffc19478ba63527e4bc72715dc0.jpg'}
+],
+hard:[
+{name:'Тяга гантелей в наклоне',sets:'5×10',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/cdn.centr.com/c455f2d24f475c9003029e7ba574277708c14583.jpg'},
+{name:'Румынская тяга',sets:'5×10',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/48cc6ef5e8814ffc19478ba63527e4bc72715dc0.jpg'},
+{name:'Пуловер с гантелью',sets:'4×12',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/48cc6ef5e8814ffc19478ba63527e4bc72715dc0.jpg'},
+{name:'Подтягивания',sets:'4×максимум',rest:'90 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/48cc6ef5e8814ffc19478ba63527e4bc72715dc0.jpg'},
+{name:'Фермерская прогулка',sets:'3×40м',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/48cc6ef5e8814ffc19478ba63527e4bc72715dc0.jpg'}
+]
+},
+abs:{
+easy:[
+{name:'Скручивания',sets:'3×15',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Планка',sets:'3×30 сек',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'}
+],
+normal:[
+{name:'Скручивания с подъёмом ног',sets:'3×20',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Планка',sets:'3×45 сек',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Русские скручивания',sets:'3×20',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Подъёмы ног лёжа',sets:'3×15',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'}
+],
+hard:[
+{name:'Скручивания с подъёмом ног',sets:'4×25',rest:'30 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Планка',sets:'4×60 сек',rest:'30 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Русские скручивания',sets:'4×25',rest:'30 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Подъёмы ног лёжа',sets:'4×20',rest:'30 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Велосипед',sets:'3×30',rest:'30 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'}
+]
+},
+arms:{
+easy:[
+{name:'Сгибания на бицепс',sets:'3×8',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/aec15bbd8f0f09df9818ad0bb63bff255ba95042.jpg'},
+{name:'Французский жим',sets:'3×8',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9e86ad99b5dabf13ef1c27c25eb60633e3967f6e.jpg'}
+],
+normal:[
+{name:'Сгибания на бицепс',sets:'4×10',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/aec15bbd8f0f09df9818ad0bb63bff255ba95042.jpg'},
+{name:'Французский жим',sets:'4×10',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9e86ad99b5dabf13ef1c27c25eb60633e3967f6e.jpg'},
+{name:'Молотки',sets:'3×12',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/aec15bbd8f0f09df9818ad0bb63bff255ba95042.jpg'},
+{name:'Отжимания на трицепс',sets:'3×12',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'}
+],
+hard:[
+{name:'Сгибания на бицепс',sets:'5×10',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/aec15bbd8f0f09df9818ad0bb63bff255ba95042.jpg'},
+{name:'Французский жим',sets:'5×10',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/9e86ad99b5dabf13ef1c27c25eb60633e3967f6e.jpg'},
+{name:'Молотки',sets:'4×15',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/aec15bbd8f0f09df9818ad0bb63bff255ba95042.jpg'},
+{name:'Отжимания на трицепс',sets:'4×15',rest:'45 сек',img:'https://kimi-web-img.moonshot.cn/img/darebee.com/057702f99d636ddaeaf1d721f7e1ce69b53d6dea.jpg'},
+{name:'Концентрированные сгибания',sets:'3×12',rest:'60 сек',img:'https://kimi-web-img.moonshot.cn/img/hips.hearstapps.com/aec15bbd8f0f09df9818ad0bb63bff255ba95042.jpg'}
+]
+}
+};
+
+function changeWorkout(){
+const part=document.getElementById('bodyPart').value;
+const diff=document.getElementById('difficulty').value;
+const data=workoutData[part][diff];
+let html='';
+data.forEach((ex,i)=>{
+html+='<img class="workout-img" src="'+ex.img+'" alt="'+ex.name+'">';
+html+='<div class="exercise-card">';
+html+='<div class="exercise-name">'+(i+1)+'. '+ex.name+'</div>';
+html+='<div class="exercise-info">'+ex.sets+' | Отдых: '+ex.rest+'</div>';
+html+='</div>';
+});
+document.getElementById('workoutContent').innerHTML=html;
+}
+
+changeWorkout();
+loadData();
+</script>
+</body>
+</html>
